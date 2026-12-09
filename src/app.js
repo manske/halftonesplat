@@ -37,8 +37,11 @@ const IMAGE_SOURCES = {
     sizeFloor: 0.12,
     depthScale: 1,
     refineDetail: true,
-    refineLuma: 0.38,
-    refineContrast: 0.11,
+    // Edge detail only on the strongest dark lines (lashes, lips, nostrils).
+    // Looser thresholds also caught hair edges and laid pale bands of tiny
+    // fine-grid dots along the hairline and jaw.
+    refineLuma: 0.25,
+    refineContrast: 0.2,
     refineScale: 0.3,
     skipLuma: 0.97,
     skipChroma: 0.03,
