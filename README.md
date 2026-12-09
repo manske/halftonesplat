@@ -2,6 +2,8 @@
 
 Turn any image into a field of halftone dots you can orbit, tune and export. Drop in a photo, a diagram or a micrograph, and HalftoneSplat rebuilds it as thousands of points in 3D: dark areas come forward as big dots, light areas fall back as small ones, so the picture reads as a surface when it turns.
 
+![A sample image rendered as halftone dots, turning a full circle](docs/rotate.gif)
+
 Built with [Three.js](https://threejs.org/) and plain JavaScript, no framework.
 
 ## Run it
@@ -18,6 +20,7 @@ npm run build     # static site in dist/
 
 - **Image library**: two sample images, plus your own uploads. Uploads and per-image settings are kept in the browser (IndexedDB and localStorage).
 - **Automatic starting settings**: each upload is classified as a photo, a diagram or a dark-background image, and gets a cell size, threshold and tone curve to match.
+- **Rotate**: the play button in the corner of the canvas turns the field a full circle; drag to orbit it yourself.
 - **Four settings tabs**: Field (dots and depth), Sample (background removal and edge detail), Tone (curve and faint dots) and View (motion, colour and video export).
 - **Exports**: PNG, GIF, MP4 and WebM in square, 1130×600 and link-preview (1200×630) sizes. Videos loop seamlessly.
 
