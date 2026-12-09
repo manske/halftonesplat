@@ -1,0 +1,20 @@
+{
+  "name": "halftonesplat",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Turn any image into a halftone dot field you can orbit and export.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "gifenc": "^1.0.3",
+    "mediabunny": "^1.55.5",
+    "three": "^0.178.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.4"
+  }
+}
