@@ -370,20 +370,25 @@ html.image-relief-page .light-controls__panel.is-active {
   scrollbar-color: #c8c8c8 transparent;
 }
 
-/* Matches the "Images" label above the library. */
+/* Section headings: a size and weight step above the control labels, with a
+   hairline (same as the library divider) between sections. */
 html.image-relief-page .light-controls__section {
-  margin: 12px 0 -2px;
+  margin: 6px 0 -1px;
+  padding-top: 13px;
+  border-top: 1px solid #e6e6e6;
   font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   font-feature-settings: "cv01", "ss03";
-  font-variation-settings: "wght" 510;
-  letter-spacing: -0.011em;
+  font-variation-settings: "wght" 620;
+  letter-spacing: -0.018em;
 }
 
 html.image-relief-page .light-controls__section:first-child {
   margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 html.image-relief-page .light-controls__library {
