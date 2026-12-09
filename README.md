@@ -16,7 +16,7 @@ npm run build     # static site in dist/
 
 ## What it does
 
-- **Image library**: six sample images, plus your own uploads. Uploads and per-image settings are kept in the browser (IndexedDB and localStorage).
+- **Image library**: two sample images, plus your own uploads. Uploads and per-image settings are kept in the browser (IndexedDB and localStorage).
 - **Automatic starting settings**: each upload is classified as a photo, a diagram or a dark-background image, and gets a cell size, threshold and tone curve to match.
 - **Four settings tabs**: Field (cell size, depth, dot size), Sample (detail refinement, background removal), Tone (gamma, stretch, inversion) and View (orbit, clipping, colours).
 - **ASCII regions**: draw up to five boxes on the field and the dots inside them become `1 T C A 0 G` glyphs.
@@ -33,7 +33,7 @@ All the image-to-dots logic lives in [`src/sampling.js`](src/sampling.js). It ha
 5. **Lift into depth**: a dot's depth comes from its size. Small, light dots sit further back and big, dark ones come forward.
 6. **Jitter**: a small, repeatable offset per dot (strongest on the smallest ones) breaks up the grid without flickering between frames.
 
-There is also a flat mode, `sampleAmHalftone`, which lays the dots on a 45° screen with each dot's area matching the ink, like an offset-printing halftone. The Petri sample uses it.
+There is also a flat mode, `sampleAmHalftone`, which lays the dots on a 45° screen with each dot's area matching the ink, like an offset-printing halftone. Pass `flatHalftone: true` to `sampleImage` to use it.
 
 ## Project layout
 

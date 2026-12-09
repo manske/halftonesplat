@@ -19,14 +19,6 @@ const COLORS = {
 const SCREEN_BLUE = COLORS.blue.clone().convertLinearToSRGB();
 
 const IMAGE_SOURCES = {
-  antibody: {
-    id: "antibody",
-    label: "Antibody",
-    path: "/images/antibody-print.png",
-    refineDetail: true,
-    refineLuma: 0.38,
-    refineContrast: 0.11,
-  },
   shiba: {
     id: "shiba",
     label: "Cheems",
@@ -44,50 +36,6 @@ const IMAGE_SOURCES = {
     keepAll: true,
     softCurve: true,
     depthScale: 0.8,
-  },
-  face: {
-    id: "face",
-    label: "Petri",
-    path: "/images/face.jpg",
-    cellSize: 2,
-    depth: 1.75,
-    dotScale: 1,
-    sizeFloor: 0.18,
-    depthScale: 0.85,
-    refineDetail: true,
-    refineLuma: 0.59,
-    refineContrast: 0.3,
-    refineScale: 0.2,
-    skipLuma: 0.08,
-    skipChroma: 0.025,
-    minNeighbors: 2,
-    minInk: 0.004,
-    invert: true,
-    toneGamma: 0.74,
-    stretchTone: true,
-    keepAll: true,
-    softCurve: true,
-    frontCull: 0,
-    backCull: 0.9,
-    orbit: false,
-    flatHalftone: true,
-    dotColor: "#0d42f0",
-    background: "#f3f3f3",
-  },
-  conidia: {
-    id: "conidia",
-    label: "Conidia",
-    path: "/images/conidia.jpg",
-    cellSize: 2,
-    invert: false,
-    skipLuma: 0.94,
-    skipChroma: 0.04,
-    minNeighbors: 2,
-    minInk: 0.01,
-    keepAll: false,
-    softCurve: true,
-    stretchTone: true,
-    toneGamma: 0.9,
   },
   flower: {
     id: "flower",
@@ -114,28 +62,9 @@ const IMAGE_SOURCES = {
     softCurve: true,
     depthScale: 1,
   },
-  intestine: {
-    id: "intestine",
-    label: "Intestine",
-    path: "/images/intestine.jpg",
-    cellSize: 2,
-    depth: 1.7,
-    invert: false,
-    refineDetail: true,
-    skipLuma: 0.82,
-    skipChroma: 0.02,
-    minNeighbors: 1,
-    minInk: 0.005,
-    stretchTone: true,
-    keepAll: false,
-    softCurve: true,
-    toneGamma: 0.82,
-    sizeFloor: 0.1,
-    depthScale: 1,
-    dotColor: "#0d42f0",
-    background: "#f3f3f3",
-  },
 };
+
+const DEFAULT_IMAGE = "flower";
 const userSources = new Map();
 const thumbnailUrlCache = new Map();
 const thumbnailPromiseCache = new Map();
@@ -1096,7 +1025,7 @@ async function removeUserSource(imageId) {
   renderImageLibrary();
   if (activeImageId === imageId) {
     activeImageId = null;
-    loadSource("antibody");
+    loadSource(DEFAULT_IMAGE);
     return;
   }
   setActiveImageOption(activeImageId);
@@ -2753,6 +2682,6 @@ hydrateUploadedImages().then(() => {
     ? requestedImage
     : hasSource(readRememberedImage())
       ? readRememberedImage()
-      : "antibody";
+      : DEFAULT_IMAGE;
   loadSource(startId);
 });
