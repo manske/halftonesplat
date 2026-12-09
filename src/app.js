@@ -27,27 +27,27 @@ const IMAGE_SOURCES = {
     label: "Portrait",
     path: "/images/local/portrait.jpg",
     optional: true,
-    // Tuned for the face: a steep tone curve and no keep-all leave light skin
-    // as open paper, so the eyes, brows, nose and lips carry the drawing and
-    // the sky drops out.
+    // Tuned for the face. Stretch tone is off: it clips the darkest tones to
+    // full ink, which stacks them on one plane at the front. A gentle curve
+    // and a min-ink cut keep the shading on the skin without a wall of hair.
     cellSize: 3,
-    depth: 2.1,
+    depth: 1.2,
     dotScale: 1,
     sizeFloor: 0.12,
-    depthScale: 0.85,
+    depthScale: 1,
     refineDetail: true,
-    refineLuma: 0.5,
-    refineContrast: 0.08,
+    refineLuma: 0.38,
+    refineContrast: 0.11,
     refineScale: 0.3,
-    skipLuma: 0.725,
+    skipLuma: 0.97,
     skipChroma: 0.03,
     minNeighbors: 1,
-    minInk: 0.03,
+    minInk: 0.05,
     invert: false,
-    toneGamma: 1.4,
-    stretchTone: true,
+    toneGamma: 0.8,
+    stretchTone: false,
     keepAll: false,
-    softCurve: false,
+    softCurve: true,
   },
   shiba: {
     id: "shiba",

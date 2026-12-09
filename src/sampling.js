@@ -452,7 +452,11 @@ export function sampleImage(image, cellSize, depth, {
     const sizeInk = !invert && sample.cellScale < 1 ? Math.min(ink, 0.58) : ink;
     const markSize = Math.max(sampleCell * sizeFloor, sizeInk * sampleCell * 0.9);
     const sizeRatio = clamp(markSize / worldCell, 0, 1);
-    const depthFactor = Math.pow(1 - sizeRatio, 0.85);
+    // Depth follows the tone, not the drawn size. Sizing it from markSize
+    // stacked two kinds of dot on flat sheets at the back: everything clamped
+    // to the size floor, and refined edge dots, which are drawn small on
+    // purpose. For ordinary dots ink * 0.9 equals sizeRatio, so they don't move.
+    const depthFactor = Math.pow(1 - clamp(ink * 0.9, 0, 1), 0.85);
     if (depthFactor < frontCull || depthFactor > backCull) return;
 
     const jitter = sampleJitter(
