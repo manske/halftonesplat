@@ -159,13 +159,16 @@ function readPixel(pixels, width, height, x, y, invert = false) {
   const luma = red * 0.2126 + green * 0.7152 + blue * 0.0722;
   const peak = Math.max(red, green, blue);
   const value = clamp(luma * 0.45 + peak * 0.55, 0, 1);
+  const alpha = pixels[index + 3] / 255;
   return {
     column,
     row,
-    alpha: pixels[index + 3] / 255,
+    alpha,
     luma,
     chroma: peak - Math.min(red, green, blue),
-    dark: invert ? value : 1 - value,
+    // Ink fades with opacity, so a cut-out's soft edge gives smaller dots
+    // instead of a ragged rim of full-size ones. Opaque images are unchanged.
+    dark: (invert ? value : 1 - value) * alpha,
   };
 }
 

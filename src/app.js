@@ -25,9 +25,10 @@ const IMAGE_SOURCES = {
   portrait: {
     id: "portrait",
     label: "Portrait",
-    path: "/images/local/portrait-cutout.png",
+    path: "/images/local/portrait-cutout-feathered.png",
     optional: true,
-    // A cut-out head on a transparent background, tuned for the face. With
+    // A cut-out head on a transparent background (edge feathered a few px so
+    // the dots fade out instead of stopping on a hard line), tuned for the face. With
     // no background shadows, Stretch tone only clips the darkest hair (about
     // 4% of dots to one front plane) and gives the features more contrast.
     cellSize: 3,
