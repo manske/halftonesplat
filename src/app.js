@@ -995,7 +995,28 @@ function applyReliefSettings(settings) {
   updateControlLabels();
 }
 
+// The rotate button on the canvas mirrors View > Motion > Orbit.
+const orbitToggle = document.querySelector("[data-toggle-orbit]");
+function syncOrbitToggle() {
+  if (!orbitToggle) return;
+  const on = controlChecked("orbit");
+  orbitToggle.setAttribute("aria-pressed", String(on));
+  const label = on ? "Stop rotating" : "Rotate";
+  orbitToggle.setAttribute("aria-label", label);
+  orbitToggle.title = label;
+  const text = orbitToggle.querySelector("[data-orbit-label]");
+  if (text) text.textContent = on ? "Pause" : "Rotate";
+}
+orbitToggle?.addEventListener("click", () => {
+  const input = reliefControls?.querySelector('[name="orbit"]');
+  if (!input) return;
+  input.checked = !input.checked;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
 function updateControlLabels() {
+  syncOrbitToggle();
   reliefControls?.querySelectorAll("[data-relief-value]").forEach((output) => {
     const name = output.dataset.reliefValue;
     const value = controlValue(name);
@@ -1532,7 +1553,7 @@ function activeSettingsPanel() {
 
 function updateReliefScrollHint() {
   const panel = activeSettingsPanel();
-  if (!reliefControls || !panel || !mobileReliefPanel.matches || !reliefPanelOpen) {
+  if (!reliefControls || !panel || !reliefPanelOpen) {
     reliefControls?.classList.remove("has-scroll-overflow", "is-scrolled-end");
     return;
   }
@@ -1543,6 +1564,7 @@ function updateReliefScrollHint() {
 }
 
 reliefSheet?.addEventListener("scroll", updateReliefScrollHint, { passive: true });
+window.addEventListener("resize", updateReliefScrollHint, { passive: true });
 reliefControls?.querySelectorAll(".light-controls__panel").forEach((panel) => {
   panel.addEventListener("scroll", updateReliefScrollHint, { passive: true });
 });

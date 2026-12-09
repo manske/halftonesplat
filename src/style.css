@@ -143,6 +143,82 @@ html.image-relief-page .relief-toggle {
     transform 160ms ease;
 }
 
+/* Floating play / pause pill, bottom-right of the canvas. */
+html.image-relief-page .orbit-toggle {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  padding: 0 16px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  font-feature-settings: "cv01", "ss03";
+  font-variation-settings: "wght" 540;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  cursor: pointer;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 6px 18px rgba(0, 0, 0, 0.16);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+html.image-relief-page .orbit-toggle:hover {
+  background: #2a2a2a;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 8px 22px rgba(0, 0, 0, 0.2);
+}
+
+html.image-relief-page .orbit-toggle:active {
+  transform: scale(0.96);
+}
+
+html.image-relief-page .orbit-toggle:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+/* While rotating it steps back to a quieter white pill. */
+html.image-relief-page .orbit-toggle[aria-pressed="true"] {
+  background: #fff;
+  color: #111;
+}
+
+html.image-relief-page .orbit-toggle[aria-pressed="true"]:hover {
+  background: #f6f6f6;
+}
+
+html.image-relief-page .orbit-toggle__glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+html.image-relief-page .orbit-toggle__glyph--pause,
+html.image-relief-page .orbit-toggle[aria-pressed="true"] .orbit-toggle__glyph--play {
+  display: none;
+}
+
+html.image-relief-page .orbit-toggle[aria-pressed="true"] .orbit-toggle__glyph--pause {
+  display: block;
+}
+
 html.image-relief-page .relief-toggle:hover,
 html.image-relief-page .relief-toggle:focus-visible {
   background: rgba(128, 128, 128, 0.1);
@@ -357,6 +433,13 @@ html.image-relief-page .light-controls__panel {
   grid-gap: 9px;
 }
 
+/* When a tab has more controls below the fold, fade the bottom edge so it
+   reads as scrollable; the fade goes once you reach the end. */
+html.image-relief-page .light-controls.has-scroll-overflow:not(.is-scrolled-end) .light-controls__panel.is-active {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+}
+
 html.image-relief-page .light-controls__panel.is-active {
   display: grid;
   flex: 1 1 auto;
@@ -373,8 +456,8 @@ html.image-relief-page .light-controls__panel.is-active {
 /* Section headings: a size and weight step above the control labels, with a
    hairline (same as the library divider) between sections. */
 html.image-relief-page .light-controls__section {
-  margin: 6px 0 -1px;
-  padding-top: 13px;
+  margin: 8px 0 3px;
+  padding-top: 15px;
   border-top: 1px solid #e6e6e6;
   font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 15px;
@@ -386,7 +469,7 @@ html.image-relief-page .light-controls__section {
 }
 
 html.image-relief-page .light-controls__section:first-child {
-  margin-top: 0;
+  margin-top: 10px;
   padding-top: 0;
   border-top: 0;
 }
@@ -1390,6 +1473,11 @@ html.image-relief-page .light-controls__toggle input:checked:focus-visible {
     right: 8px;
     width: 40px;
     height: 40px;
+  }
+
+  html.image-relief-page .orbit-toggle {
+    right: 10px;
+    bottom: 10px;
   }
 
   html.image-relief-page .compact-image-library {
