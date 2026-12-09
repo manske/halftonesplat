@@ -87,13 +87,10 @@
             </button>
           </div>
           <div class="light-controls__panel is-active" id="panel-field" role="tabpanel" aria-labelledby="tab-field" data-settings-panel="field">
+            <p class="light-controls__section">Dots</p>
             <label>
               <span>Cell size <output data-relief-value="cell-size">3 px</output></span>
               <input name="cell-size" type="range" min="1" max="8" value="3" />
-            </label>
-            <label>
-              <span>Depth <output data-relief-value="depth">1.6</output></span>
-              <input name="depth" type="range" min="0" max="3.2" step="0.05" value="1.6" />
             </label>
             <label>
               <span>Dot scale <output data-relief-value="dot-scale">1.0</output></span>
@@ -103,12 +100,43 @@
               <span>Size floor <output data-relief-value="size-floor">0.34</output></span>
               <input name="size-floor" type="range" min="0.05" max="0.80" step="0.01" value="0.34" />
             </label>
+            <p class="light-controls__section">Depth</p>
+            <label>
+              <span>Depth <output data-relief-value="depth">1.6</output></span>
+              <input name="depth" type="range" min="0" max="3.2" step="0.05" value="1.6" />
+            </label>
             <label>
               <span>Depth scale <output data-relief-value="depth-scale">1.0</output></span>
               <input name="depth-scale" type="range" min="0.20" max="2.00" step="0.05" value="1.0" />
             </label>
+            <label>
+              <span>Front clip <output data-relief-value="front-cull">0.00</output></span>
+              <input name="front-cull" type="range" min="0.00" max="0.89" step="0.01" value="0.00" />
+            </label>
+            <label>
+              <span>Back clip <output data-relief-value="back-cull">0.90</output></span>
+              <input name="back-cull" type="range" min="0.01" max="1.00" step="0.01" value="0.90" />
+            </label>
           </div>
           <div class="light-controls__panel" id="panel-sample" role="tabpanel" aria-labelledby="tab-sample" data-settings-panel="sample" hidden>
+            <p class="light-controls__section">Background</p>
+            <label>
+              <span>Skip luma <output data-relief-value="skip-luma">0.97</output></span>
+              <input name="skip-luma" type="range" min="0" max="1" step="0.005" value="0.97" />
+            </label>
+            <label>
+              <span>Skip chroma <output data-relief-value="skip-chroma">0.030</output></span>
+              <input name="skip-chroma" type="range" min="0" max="0.20" step="0.001" value="0.030" />
+            </label>
+            <label>
+              <span>Min neighbors <output data-relief-value="min-neighbors">0</output></span>
+              <input name="min-neighbors" type="range" min="0" max="8" step="1" value="0" />
+            </label>
+            <label class="light-controls__toggle">
+              <span>Fill paper</span>
+              <input name="fill-paper" type="checkbox" />
+            </label>
+            <p class="light-controls__section">Edges</p>
             <label class="light-controls__toggle">
               <span>Refine detail</span>
               <input name="refine-detail" type="checkbox" checked />
@@ -125,28 +153,13 @@
               <span>Refine scale <output data-relief-value="refine-scale">0.22</output></span>
               <input name="refine-scale" type="range" min="0.10" max="0.80" step="0.01" value="0.22" />
             </label>
-            <label>
-              <span>Skip luma <output data-relief-value="skip-luma">0.97</output></span>
-              <input name="skip-luma" type="range" min="0" max="1" step="0.005" value="0.97" />
-            </label>
-            <label>
-              <span>Skip chroma <output data-relief-value="skip-chroma">0.030</output></span>
-              <input name="skip-chroma" type="range" min="0" max="0.20" step="0.001" value="0.030" />
-            </label>
-            <label>
-              <span>Min neighbors <output data-relief-value="min-neighbors">0</output></span>
-              <input name="min-neighbors" type="range" min="0" max="8" step="1" value="0" />
-            </label>
-            <label>
-              <span>Min ink <output data-relief-value="min-ink">0.006</output></span>
-              <input name="min-ink" type="range" min="0" max="0.08" step="0.001" value="0.006" />
-            </label>
+          </div>
+          <div class="light-controls__panel" id="panel-tone" role="tabpanel" aria-labelledby="tab-tone" data-settings-panel="tone" hidden>
+            <p class="light-controls__section">Curve</p>
             <label class="light-controls__toggle">
               <span>Invert</span>
               <input name="invert" type="checkbox" />
             </label>
-          </div>
-          <div class="light-controls__panel" id="panel-tone" role="tabpanel" aria-labelledby="tab-tone" data-settings-panel="tone" hidden>
             <label>
               <span>Tone gamma <output data-relief-value="tone-gamma">1.08</output></span>
               <input name="tone-gamma" type="range" min="0.30" max="2.00" step="0.02" value="1.08" />
@@ -156,19 +169,21 @@
               <input name="stretch-tone" type="checkbox" checked />
             </label>
             <label class="light-controls__toggle">
-              <span>Keep all</span>
-              <input name="keep-all" type="checkbox" />
-            </label>
-            <label class="light-controls__toggle">
-              <span>Fill paper</span>
-              <input name="fill-paper" type="checkbox" />
-            </label>
-            <label class="light-controls__toggle">
               <span>Soft curve</span>
               <input name="soft-curve" type="checkbox" />
             </label>
+            <p class="light-controls__section">Faint dots</p>
+            <label>
+              <span>Min ink <output data-relief-value="min-ink">0.006</output></span>
+              <input name="min-ink" type="range" min="0" max="0.08" step="0.001" value="0.006" />
+            </label>
+            <label class="light-controls__toggle">
+              <span>Keep all</span>
+              <input name="keep-all" type="checkbox" />
+            </label>
           </div>
           <div class="light-controls__panel" id="panel-view" role="tabpanel" aria-labelledby="tab-view" data-settings-panel="view" hidden>
+            <p class="light-controls__section">Motion</p>
             <label class="light-controls__toggle">
               <span>Orbit</span>
               <input name="orbit" type="checkbox" />
@@ -177,29 +192,7 @@
               <span>Swing <output data-relief-value="orbit-swing">180°</output></span>
               <input name="orbit-swing" type="range" min="10" max="180" step="5" value="180" />
             </label>
-            <label class="light-controls__toggle">
-              <span>Show metrics</span>
-              <input name="show-metrics" type="checkbox" />
-            </label>
-            <div class="light-controls__region-tools">
-              <button type="button" class="light-controls__reset" data-draw-regions aria-pressed="false">
-                Draw regions
-              </button>
-              <button type="button" class="light-controls__reset" data-clear-regions disabled>
-                Clear
-              </button>
-            </div>
-            <p class="light-controls__hint" data-region-hint>Draw boxes on the field to overlay 1 T C A 0 G.</p>
-            <div class="light-controls__range-group" role="group" aria-label="Depth range">
-              <label>
-                <span>Front clip <output data-relief-value="front-cull">0.00</output></span>
-                <input name="front-cull" type="range" min="0.00" max="0.89" step="0.01" value="0.00" />
-              </label>
-              <label>
-                <span>Back clip <output data-relief-value="back-cull">0.90</output></span>
-                <input name="back-cull" type="range" min="0.01" max="1.00" step="0.01" value="0.90" />
-              </label>
-            </div>
+            <p class="light-controls__section">Color</p>
             <div class="light-controls__colors">
               <label class="light-controls__swatch">
                 <span>Dot color</span>
@@ -227,6 +220,7 @@
                 </button>
               </div>
             </div>
+            <p class="light-controls__section">Video export</p>
             <label>
               <span>Duration <output data-relief-value="export-duration">14 s</output></span>
               <input name="export-duration" type="range" min="6" max="24" step="1" value="14" />
@@ -238,6 +232,11 @@
             <label class="light-controls__toggle">
               <span>Hard Color edges</span>
               <input name="snap-blue" type="checkbox" checked />
+            </label>
+            <p class="light-controls__section">Debug</p>
+            <label class="light-controls__toggle">
+              <span>Show metrics</span>
+              <input name="show-metrics" type="checkbox" />
             </label>
           </div>
           <div class="light-controls__actions">

@@ -18,8 +18,7 @@ npm run build     # static site in dist/
 
 - **Image library**: two sample images, plus your own uploads. Uploads and per-image settings are kept in the browser (IndexedDB and localStorage).
 - **Automatic starting settings**: each upload is classified as a photo, a diagram or a dark-background image, and gets a cell size, threshold and tone curve to match.
-- **Four settings tabs**: Field (cell size, depth, dot size), Sample (detail refinement, background removal), Tone (gamma, stretch, inversion) and View (orbit, clipping, colours).
-- **ASCII regions**: draw up to five boxes on the field and the dots inside them become `1 T C A 0 G` glyphs.
+- **Four settings tabs**: Field (dots and depth), Sample (background removal and edge detail), Tone (curve and faint dots) and View (motion, colour and video export).
 - **Exports**: PNG, GIF, MP4 and WebM in square, 1130×600 and link-preview (1200×630) sizes. Videos loop seamlessly.
 
 ## How the sampling works
@@ -40,7 +39,7 @@ There is also a flat mode, `sampleAmHalftone`, which lays the dots on a 45° scr
 ```
 index.html          the app shell and controls
 src/sampling.js     image → halftone dot field (no dependencies)
-src/app.js          renderer, shaders, controls, uploads, region overlay, exports
+src/app.js          renderer, shaders, controls, uploads, exports
 src/style.css       styles
 public/images/      sample images
 ```

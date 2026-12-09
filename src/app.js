@@ -9,7 +9,7 @@ import {
   getFirstEncodableVideoCodec,
 } from "mediabunny";
 import * as THREE from "three";
-import { analyzeImageDefaults, hashUnit, sampleImage } from "./sampling.js";
+import { analyzeImageDefaults, sampleImage } from "./sampling.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import "./style.css";
 
@@ -130,21 +130,6 @@ const EXPORT_SIZES = {
   // fieldHeight keeps the dot layout identical to the 1200×630 still.
   og2x: { id: "og2x", width: 2400, height: 1260, fieldHeight: 630 },
 };
-const MAX_REGIONS = 5;
-const ASCII_SCALE = 3;
-const ASCII_GLYPH_COLUMNS = 4;
-const ASCII_GLYPH_ROWS = 7;
-const ASCII_CELL_WIDTH = 6;
-const ASCII_CELL_HEIGHT = 9;
-const ASCII_GLYPHS = [
-  ["..#.", ".##.", "..#.", "..#.", "..#.", "..#.", ".###"],
-  ["####", ".#..", ".#..", ".#..", ".#..", ".#..", ".#.."],
-  [".##.", "#..#", "#...", "#...", "#...", "#..#", ".##."],
-  [".#..", "#.#.", "#.#.", "####", "#..#", "#..#", "#..#"],
-  [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."],
-  [".##.", "#..#", "#...", "#.##", "#..#", "#..#", ".##."],
-];
-const ASCII_GLYPH_RATE = 2;
 const BANNER_EXPORT = {
   dpi: 150,
   longEdgeInches: 72,
@@ -273,258 +258,6 @@ controls.addEventListener("end", () => {
 });
 const field = new THREE.Group();
 scene.add(field);
-const regionBoxes = Array.from({ length: MAX_REGIONS }, () => new THREE.Vector4(-2, -2, 0, 0));
-const manualRegions = [];
-let drawingRegions = false;
-let regionOverlay = null;
-let regionOverlayContext = null;
-let fieldGrid = null;
-const overlayViewProjection = new THREE.Matrix4();
-const overlayViewProjectionInverse = new THREE.Matrix4();
-
-function createGlyphAtlas(scale = 8) {
-  const padding = 2 * scale;
-  const cellWidth = (ASCII_GLYPH_COLUMNS + 2) * scale + padding * 2;
-  const cellHeight = (ASCII_GLYPH_ROWS + 2) * scale + padding * 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = cellWidth * ASCII_GLYPHS.length;
-  canvas.height = cellHeight;
-  const context = canvas.getContext("2d");
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#ffffff";
-  ASCII_GLYPHS.forEach((pattern, glyphIndex) => {
-    pattern.forEach((line, row) => {
-      [...line].forEach((bit, column) => {
-        if (bit !== "#") return;
-        context.fillRect(
-          glyphIndex * cellWidth + padding + column * scale,
-          padding + row * scale,
-          scale,
-          scale,
-        );
-      });
-    });
-  });
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.flipY = false;
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-const sceneTarget = new THREE.WebGLRenderTarget(1, 1, {
-  minFilter: THREE.LinearFilter,
-  magFilter: THREE.LinearFilter,
-  depthBuffer: true,
-});
-const overlayMaterial = new THREE.ShaderMaterial({
-  uniforms: {
-    tDiffuse: { value: null },
-    uGlyphAtlas: { value: createGlyphAtlas() },
-    uResolution: { value: new THREE.Vector2(1, 1) },
-    uGlyphCellSize: { value: new THREE.Vector2(ASCII_CELL_WIDTH, ASCII_CELL_HEIGHT) },
-    uBoxes: { value: regionBoxes },
-    uBoxCount: { value: 0 },
-    uInk: { value: SCREEN_BLUE.clone() },
-    uPaper: { value: new THREE.Color(VIEWER_FILL) },
-  },
-  vertexShader: `
-    void main() {
-      gl_Position = vec4(position.xy, 0.0, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform sampler2D uGlyphAtlas;
-    uniform vec2 uResolution;
-    uniform vec2 uGlyphCellSize;
-    uniform vec4 uBoxes[5];
-    uniform float uBoxCount;
-    uniform vec3 uInk;
-    uniform vec3 uPaper;
-
-    float hash(vec2 value) {
-      return fract(sin(dot(value, vec2(127.1, 311.7))) * 43758.5453);
-    }
-
-    void main() {
-      vec2 uv = gl_FragCoord.xy / uResolution;
-      vec3 source = texture2D(tDiffuse, uv).rgb;
-      float inkness = clamp(distance(source, uPaper) / max(distance(uInk, uPaper), 0.04), 0.0, 1.0);
-      vec2 borderWidth = vec2(2.0) / uResolution;
-      float inside = 0.0;
-      float border = 0.0;
-
-      for (int index = 0; index < 5; index += 1) {
-        if (float(index) >= uBoxCount) break;
-        vec4 box = uBoxes[index];
-        vec2 halfSize = box.zw * 0.5;
-        vec2 outerDistance = abs(uv - box.xy) - halfSize;
-        vec2 innerDistance = abs(uv - box.xy) - max(halfSize - borderWidth, vec2(0.0));
-        float outer = 1.0 - step(0.0, max(outerDistance.x, outerDistance.y));
-        float inner = 1.0 - step(0.0, max(innerDistance.x, innerDistance.y));
-        inside = max(inside, outer);
-        border = max(border, outer * (1.0 - inner));
-      }
-
-      vec2 cell = floor(gl_FragCoord.xy / uGlyphCellSize);
-      vec2 localUv = fract(gl_FragCoord.xy / uGlyphCellSize);
-      vec3 paperGap = max(distance(uInk, uPaper), 0.04);
-      float cellInk = 0.0;
-      cellInk = max(cellInk, clamp(distance(texture2D(tDiffuse, (cell + vec2(0.25, 0.25)) * uGlyphCellSize / uResolution).rgb, uPaper) / paperGap, 0.0, 1.0));
-      cellInk = max(cellInk, clamp(distance(texture2D(tDiffuse, (cell + vec2(0.75, 0.25)) * uGlyphCellSize / uResolution).rgb, uPaper) / paperGap, 0.0, 1.0));
-      cellInk = max(cellInk, clamp(distance(texture2D(tDiffuse, (cell + vec2(0.25, 0.75)) * uGlyphCellSize / uResolution).rgb, uPaper) / paperGap, 0.0, 1.0));
-      cellInk = max(cellInk, clamp(distance(texture2D(tDiffuse, (cell + vec2(0.75, 0.75)) * uGlyphCellSize / uResolution).rgb, uPaper) / paperGap, 0.0, 1.0));
-      float glyphIndex = floor(clamp(cellInk * 5.99 + (hash(cell) - 0.5) * 0.55, 0.0, 5.0));
-      vec2 atlasUv = vec2((glyphIndex + localUv.x) / 6.0, localUv.y);
-      float glyph = texture2D(uGlyphAtlas, atlasUv).r;
-      float ascii = step(0.22, glyph) * inside * step(0.05, max(cellInk, inkness));
-      vec3 base = mix(source, uPaper, inside * (1.0 - border));
-      vec3 color = mix(base, uInk, max(ascii, border));
-      gl_FragColor = vec4(color, 1.0);
-    }
-  `,
-});
-const overlayScene = new THREE.Scene();
-const overlayCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-overlayScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), overlayMaterial));
-
-function refreshGlyphAtlas() {
-  const previous = overlayMaterial.uniforms.uGlyphAtlas.value;
-  overlayMaterial.uniforms.uGlyphAtlas.value = createGlyphAtlas();
-  previous?.dispose();
-}
-
-document.fonts?.ready?.then(refreshGlyphAtlas);
-
-function syncRegionUniforms() {
-  for (let index = 0; index < MAX_REGIONS; index += 1) {
-    const box = manualRegions[index];
-    if (box) regionBoxes[index].copy(box);
-    else regionBoxes[index].set(-2, -2, 0, 0);
-  }
-  overlayMaterial.uniforms.uBoxCount.value = manualRegions.length;
-}
-
-function syncRegionUi() {
-  const drawButton = document.querySelector("[data-draw-regions]");
-  const clearButton = document.querySelector("[data-clear-regions]");
-  const hint = document.querySelector("[data-region-hint]");
-  drawButton?.setAttribute("aria-pressed", String(drawingRegions));
-  if (drawButton) drawButton.textContent = drawingRegions ? "Drawing" : "Draw regions";
-  if (clearButton) clearButton.disabled = manualRegions.length === 0;
-  if (hint) {
-    hint.textContent = drawingRegions
-      ? "Drag on the field. Boxes stay in view and exports."
-      : manualRegions.length
-        ? `${manualRegions.length} region${manualRegions.length === 1 ? "" : "s"} active.`
-        : "Draw boxes on the field to overlay 1 T C A 0 G.";
-  }
-}
-
-function setupRegionDrawing() {
-  const drawButton = document.querySelector("[data-draw-regions]");
-  const clearButton = document.querySelector("[data-clear-regions]");
-  if (!drawButton || !sceneElement) return;
-
-  regionOverlay = document.createElement("canvas");
-  regionOverlay.className = "region-overlay";
-  regionOverlay.setAttribute("aria-hidden", "true");
-  regionOverlayContext = regionOverlay.getContext("2d");
-  regionOverlayContext.imageSmoothingEnabled = false;
-  sceneElement.append(regionOverlay);
-
-  const layer = document.createElement("div");
-  layer.className = "tracking-draw-layer";
-  layer.setAttribute("aria-hidden", "true");
-  sceneElement.append(layer);
-  let drag = null;
-
-  const pointInLayer = (event) => {
-    const bounds = layer.getBoundingClientRect();
-    return {
-      x: THREE.MathUtils.clamp(event.clientX - bounds.left, 0, bounds.width),
-      y: THREE.MathUtils.clamp(event.clientY - bounds.top, 0, bounds.height),
-      width: bounds.width,
-      height: bounds.height,
-    };
-  };
-
-  const updatePreview = (point) => {
-    if (!drag) return;
-    Object.assign(drag.preview.style, {
-      left: `${Math.min(drag.start.x, point.x)}px`,
-      top: `${Math.min(drag.start.y, point.y)}px`,
-      width: `${Math.abs(point.x - drag.start.x)}px`,
-      height: `${Math.abs(point.y - drag.start.y)}px`,
-    });
-  };
-
-  layer.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const start = pointInLayer(event);
-    const preview = document.createElement("div");
-    preview.className = "tracking-draw-preview";
-    layer.append(preview);
-    drag = { pointerId: event.pointerId, start, preview };
-    try {
-      layer.setPointerCapture(event.pointerId);
-    } catch {
-      // Synthetic events may not support capture.
-    }
-    updatePreview(start);
-  });
-
-  layer.addEventListener("pointermove", (event) => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    updatePreview(pointInLayer(event));
-  });
-
-  const finishDrag = (event) => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const end = pointInLayer(event);
-    const left = Math.min(drag.start.x, end.x);
-    const top = Math.min(drag.start.y, end.y);
-    const width = Math.abs(end.x - drag.start.x);
-    const height = Math.abs(end.y - drag.start.y);
-    drag.preview.remove();
-    drag = null;
-    if (width < 8 || height < 8 || end.width <= 0 || end.height <= 0) return;
-    if (manualRegions.length === MAX_REGIONS) manualRegions.shift();
-    manualRegions.push(new THREE.Vector4(
-      (left + width * 0.5) / end.width,
-      1 - (top + height * 0.5) / end.height,
-      width / end.width,
-      height / end.height,
-    ));
-    syncRegionUniforms();
-    syncRegionUi();
-    drawLiveRegionOverlay();
-  };
-
-  layer.addEventListener("pointerup", finishDrag);
-  layer.addEventListener("pointercancel", finishDrag);
-
-  drawButton.addEventListener("click", () => {
-    drawingRegions = !drawingRegions;
-    layer.classList.toggle("is-active", drawingRegions);
-    controls.enabled = !drawingRegions;
-    syncRegionUi();
-  });
-
-  clearButton?.addEventListener("click", () => {
-    manualRegions.length = 0;
-    syncRegionUniforms();
-    syncRegionUi();
-    drawLiveRegionOverlay();
-  });
-
-  syncRegionUi();
-}
 let isExportingVideo = false;
 
 const pointMaterial = new THREE.ShaderMaterial({
@@ -1406,7 +1139,6 @@ function rebuildField() {
 
   pointCount = sampled.positions.length / 3;
   gridLabel = `${sampled.columns} × ${sampled.rows}`;
-  fieldGrid = sampled.grid ?? null;
   pointMaterial.uniforms.uDotScale.value = controlValue("dot-scale");
   updateControlLabels();
 }
@@ -1424,11 +1156,6 @@ function setRenderSize(width, height, pixelRatio, updateStyle = true) {
   pointMaterial.uniforms.uPixelRatio.value = pixelRatio;
   pointMaterial.uniforms.uViewportHeight.value = height / VIEW_HEIGHT;
   pointMaterial.uniforms.uZoom.value = camera.zoom;
-  const bufferWidth = Math.max(1, Math.round(width * pixelRatio));
-  const bufferHeight = Math.max(1, Math.round(height * pixelRatio));
-  sceneTarget.setSize(bufferWidth, bufferHeight);
-  overlayMaterial.uniforms.uResolution.value.set(bufferWidth, bufferHeight);
-  overlayMaterial.uniforms.uGlyphCellSize.value.set(8 * pixelRatio, 13 * pixelRatio);
 }
 
 let reliefPanelAnimating = false;
@@ -1598,231 +1325,6 @@ function applyExportCamera(frame, startOffset, orbitAngles, xzRadius) {
 
 function renderView() {
   renderer.render(scene, camera);
-  drawLiveRegionOverlay();
-}
-
-function gridSubjectCoverage(grid, i, j, strideU = 1, strideV = strideU) {
-  if (!grid?.subject) return 1;
-  const iMax = Math.min(grid.uCount, i + strideU);
-  const jMax = Math.min(grid.vCount, j + strideV);
-  let hits = 0;
-  let total = 0;
-  for (let row = j; row < jMax; row += 1) {
-    const offset = row * grid.uCount;
-    for (let column = i; column < iMax; column += 1) {
-      total += 1;
-      if (grid.subject[offset + column]) hits += 1;
-    }
-  }
-  return total ? hits / total : 0;
-}
-
-function asciiOverlayTime(time) {
-  if (prefersReducedMotion.matches) return 0;
-  return Number.isFinite(time) ? time : clock.elapsedTime;
-}
-
-function asciiGlyphIndex(coverage, i, j, time = 0) {
-  const count = ASCII_GLYPHS.length;
-  const phase = hashUnit(i, j, 7.13);
-  if (time <= 0) {
-    return Math.floor(THREE.MathUtils.clamp(coverage * 5.99 + (phase - 0.5) * 0.35, 0, 5));
-  }
-  const tick = Math.floor(time * ASCII_GLYPH_RATE + phase * count);
-  return ((tick % count) + count) % count;
-}
-
-function fillParallelogram(context, origin, axisU, axisV) {
-  context.beginPath();
-  context.moveTo(origin.x, origin.y);
-  context.lineTo(origin.x + axisU.x, origin.y + axisU.y);
-  context.lineTo(origin.x + axisU.x + axisV.x, origin.y + axisU.y + axisV.y);
-  context.lineTo(origin.x + axisV.x, origin.y + axisV.y);
-  context.closePath();
-  context.fill();
-}
-
-function overlayPointInsideBox(point, box) {
-  return Math.abs(point.uvX - box.x) <= box.z * 0.5
-    && Math.abs(point.uvY - box.y) <= box.w * 0.5;
-}
-
-function worldToGridCell(grid, x, y) {
-  const px = x - grid.originX;
-  const py = y - grid.originY;
-  const det = grid.duX * grid.dvY - grid.dvX * grid.duY;
-  if (Math.abs(det) < 1e-12) return { i: 0, j: 0 };
-  return {
-    i: (px * grid.dvY - py * grid.dvX) / det,
-    j: (-px * grid.duY + py * grid.duX) / det,
-  };
-}
-
-function unprojectUvToWorldZ0(uvX, uvY) {
-  const ndcX = uvX * 2 - 1;
-  const ndcY = uvY * 2 - 1;
-  const e = overlayViewProjectionInverse.elements;
-  const unproject = (clipZ) => {
-    const x = e[0] * ndcX + e[4] * ndcY + e[8] * clipZ + e[12];
-    const y = e[1] * ndcX + e[5] * ndcY + e[9] * clipZ + e[13];
-    const z = e[2] * ndcX + e[6] * ndcY + e[10] * clipZ + e[14];
-    const w = e[3] * ndcX + e[7] * ndcY + e[11] * clipZ + e[15];
-    const invW = 1 / w;
-    return { x: x * invW, y: y * invW, z: z * invW };
-  };
-  const near = unproject(-1);
-  const far = unproject(1);
-  const span = far.z - near.z;
-  const t = Math.abs(span) < 1e-6 ? 0 : (0 - near.z) / span;
-  return {
-    x: near.x + (far.x - near.x) * t,
-    y: near.y + (far.y - near.y) * t,
-  };
-}
-
-function projectWorldToOverlay(x, y, z, width, height) {
-  const e = overlayViewProjection.elements;
-  const cx = e[0] * x + e[4] * y + e[8] * z + e[12];
-  const cy = e[1] * x + e[5] * y + e[9] * z + e[13];
-  const cw = e[3] * x + e[7] * y + e[11] * z + e[15];
-  const invW = 1 / cw;
-  const uvX = cx * invW * 0.5 + 0.5;
-  const uvY = cy * invW * 0.5 + 0.5;
-  return {
-    x: uvX * width,
-    y: (1 - uvY) * height,
-    uvX,
-    uvY,
-  };
-}
-
-function drawRegionOverlay(context, width, height, { clear = true, time } = {}) {
-  if (clear) context.clearRect(0, 0, width, height);
-  if (!manualRegions.length) return;
-
-  const ink = controlHex("dot-color", RELIEF_DEFAULTS["dot-color"]);
-  const paper = controlHex("background", RELIEF_DEFAULTS.background);
-  overlayViewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  overlayViewProjectionInverse.copy(overlayViewProjection).invert();
-  context.imageSmoothingEnabled = false;
-
-  const stride = ASCII_SCALE;
-  const padU = 1 / (ASCII_GLYPH_COLUMNS + 2);
-  const padV = 1 / (ASCII_GLYPH_ROWS + 2);
-  const glyphTime = asciiOverlayTime(time);
-
-  manualRegions.forEach((box) => {
-    const left = (box.x - box.z * 0.5) * width;
-    const top = (1 - box.y - box.w * 0.5) * height;
-    const boxWidth = box.z * width;
-    const boxHeight = box.w * height;
-    context.save();
-    context.beginPath();
-    context.rect(left, top, boxWidth, boxHeight);
-    context.clip();
-
-    if (fieldGrid) {
-      const corners = [
-        unprojectUvToWorldZ0(box.x - box.z * 0.5, box.y - box.w * 0.5),
-        unprojectUvToWorldZ0(box.x + box.z * 0.5, box.y - box.w * 0.5),
-        unprojectUvToWorldZ0(box.x - box.z * 0.5, box.y + box.w * 0.5),
-        unprojectUvToWorldZ0(box.x + box.z * 0.5, box.y + box.w * 0.5),
-      ].map((corner) => worldToGridCell(fieldGrid, corner.x, corner.y));
-      const projectCell = (i, j) => {
-        const worldX = fieldGrid.originX + i * fieldGrid.duX + j * fieldGrid.dvX;
-        const worldY = fieldGrid.originY + i * fieldGrid.duY + j * fieldGrid.dvY;
-        return projectWorldToOverlay(worldX, worldY, 0, width, height);
-      };
-
-      const sampleU = projectCell(0, 0);
-      const sampleU1 = projectCell(1, 0);
-      const sampleV = projectCell(0, 1);
-      const sampleWidth = Math.hypot(sampleU1.x - sampleU.x, sampleU1.y - sampleU.y);
-      const sampleHeight = Math.hypot(sampleV.x - sampleU.x, sampleV.y - sampleU.y);
-      const strideU = Math.max(stride, Math.ceil(ASCII_CELL_WIDTH / Math.max(sampleWidth, 0.01)));
-      const strideV = Math.max(stride, Math.ceil(ASCII_CELL_HEIGHT / Math.max(sampleHeight, 0.01)));
-      const iMin = Math.max(0, Math.floor(Math.min(...corners.map((cell) => cell.i))) - strideU);
-      const iMax = Math.min(fieldGrid.uCount - 1, Math.ceil(Math.max(...corners.map((cell) => cell.i))) + strideU);
-      const jMin = Math.max(0, Math.floor(Math.min(...corners.map((cell) => cell.j))) - strideV);
-      const jMax = Math.min(fieldGrid.vCount - 1, Math.ceil(Math.max(...corners.map((cell) => cell.j))) + strideV);
-      const iStart = Math.ceil(iMin / strideU) * strideU;
-      const jStart = Math.ceil(jMin / strideV) * strideV;
-
-      for (let j = jStart; j <= jMax; j += strideV) {
-        for (let i = iStart; i <= iMax; i += strideU) {
-          const coverage = gridSubjectCoverage(fieldGrid, i, j, strideU, strideV);
-          if (coverage <= 0) continue;
-
-          const p00 = projectCell(i, j);
-          const p10 = projectCell(i + strideU, j);
-          const p01 = projectCell(i, j + strideV);
-          const center = projectCell(i + strideU * 0.5, j + strideV * 0.5);
-          if (!overlayPointInsideBox(center, box)) {
-            continue;
-          }
-
-          const origin = { x: p00.x, y: p00.y };
-          const axisU = { x: p10.x - p00.x, y: p10.y - p00.y };
-          const axisV = { x: p01.x - p00.x, y: p01.y - p00.y };
-          const area = Math.abs(axisU.x * axisV.y - axisU.y * axisV.x);
-          if (area < 0.5) continue;
-
-          context.fillStyle = paper;
-          fillParallelogram(context, origin, axisU, axisV);
-
-          const glyph = ASCII_GLYPHS[asciiGlyphIndex(coverage, i, j, glyphTime)];
-          const pixelU = {
-            x: axisU.x * (1 - padU * 2) / ASCII_GLYPH_COLUMNS,
-            y: axisU.y * (1 - padU * 2) / ASCII_GLYPH_COLUMNS,
-          };
-          const pixelV = {
-            x: axisV.x * (1 - padV * 2) / ASCII_GLYPH_ROWS,
-            y: axisV.y * (1 - padV * 2) / ASCII_GLYPH_ROWS,
-          };
-          const glyphOrigin = {
-            x: origin.x + axisU.x * padU + axisV.x * padV,
-            y: origin.y + axisU.y * padU + axisV.y * padV,
-          };
-          context.fillStyle = ink;
-          const drawU = { x: pixelU.x * 1.12, y: pixelU.y * 1.12 };
-          const drawV = { x: pixelV.x * 1.12, y: pixelV.y * 1.12 };
-          glyph.forEach((line, row) => {
-            for (let column = 0; column < line.length; column += 1) {
-              if (line[column] !== "#") continue;
-              fillParallelogram(context, {
-                x: glyphOrigin.x + pixelU.x * (column - 0.06) + pixelV.x * (row - 0.06),
-                y: glyphOrigin.y + pixelU.y * (column - 0.06) + pixelV.y * (row - 0.06),
-              }, drawU, drawV);
-            }
-          });
-        }
-      }
-    }
-
-    context.restore();
-    context.strokeStyle = ink;
-    context.lineWidth = Math.max(1, width / 700);
-    context.strokeRect(left + 0.5, top + 0.5, boxWidth - 1, boxHeight - 1);
-  });
-}
-
-function drawLiveRegionOverlay() {
-  if (!regionOverlayContext || !regionOverlay) return;
-  const width = sceneElement.clientWidth;
-  const height = sceneElement.clientHeight;
-  const pixelRatio = renderer.getPixelRatio();
-  const bufferWidth = Math.max(1, Math.round(width * pixelRatio));
-  const bufferHeight = Math.max(1, Math.round(height * pixelRatio));
-  if (regionOverlay.width !== bufferWidth || regionOverlay.height !== bufferHeight) {
-    regionOverlay.width = bufferWidth;
-    regionOverlay.height = bufferHeight;
-    regionOverlay.style.width = `${width}px`;
-    regionOverlay.style.height = `${height}px`;
-    regionOverlayContext.imageSmoothingEnabled = false;
-  }
-  regionOverlayContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  regionOverlayContext.imageSmoothingEnabled = false;
-  drawRegionOverlay(regionOverlayContext, width, height, { time: clock.elapsedTime });
 }
 
 function animate() {
@@ -2415,10 +1917,6 @@ async function exportReliefGif({
     compositeContext.fillStyle = viewerFill;
     compositeContext.fillRect(0, 0, width, height);
     compositeContext.drawImage(renderer.domElement, 0, 0, width, height);
-    drawRegionOverlay(compositeContext, width, height, {
-      clear: false,
-      time: startTime + frame * frameDuration,
-    });
     flattenExportFrame(compositeContext, width, height);
     const image = compositeContext.getImageData(0, 0, width, height);
     const framePalette = palette ?? quantize(image.data, 32);
@@ -2503,10 +2001,6 @@ async function exportReliefPng() {
     surface.context.fillStyle = viewerFill;
     surface.context.fillRect(0, 0, size.width, size.height);
     surface.context.drawImage(renderer.domElement, 0, 0, size.width, size.height);
-    drawRegionOverlay(surface.context, size.width, size.height, {
-      clear: false,
-      time: clock.elapsedTime,
-    });
 
     setExportProgress(62, true, "Flattening");
     await waitForPaint();
@@ -2644,10 +2138,6 @@ async function exportReliefVideo() {
         compositeContext.fillStyle = viewerFill;
         compositeContext.fillRect(0, 0, width, height);
         compositeContext.drawImage(renderer.domElement, 0, 0, width, height);
-        drawRegionOverlay(compositeContext, width, height, {
-          clear: false,
-          time: startTime + frame * frameDuration,
-        });
         flattenExportFrame(compositeContext, width, height);
         await videoSource.add(frame * frameDuration, frameDuration);
         setExportProgress(((frame + 1) / frameCount) * 100, true);
@@ -2713,7 +2203,6 @@ applyBackground();
 applyMetricsVisibility();
 syncRefineControls();
 updateControlLabels();
-setupRegionDrawing();
 
 const requestedImage = pageParams.get("image");
 renderImageLibrary();

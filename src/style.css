@@ -370,9 +370,20 @@ html.image-relief-page .light-controls__panel.is-active {
   scrollbar-color: #c8c8c8 transparent;
 }
 
-html.image-relief-page .light-controls__range-group {
-  display: grid;
-  gap: 9px;
+/* Matches the "Images" label above the library. */
+html.image-relief-page .light-controls__section {
+  margin: 12px 0 -2px;
+  font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-feature-settings: "cv01", "ss03";
+  font-variation-settings: "wght" 510;
+  letter-spacing: -0.011em;
+}
+
+html.image-relief-page .light-controls__section:first-child {
+  margin-top: 0;
 }
 
 html.image-relief-page .light-controls__library {
@@ -609,29 +620,6 @@ html.image-relief-page .light-controls[data-export-kind="still"] .light-controls
 /* Doubled class so this beats the generic 4-column formats grid below. */
 html.image-relief-page .light-controls__formats.light-controls__formats--sizes {
   grid-template-columns: repeat(2, 1fr);
-}
-
-html.image-relief-page .light-controls__region-tools {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-html.image-relief-page .light-controls__region-tools .light-controls__reset {
-  width: 100%;
-  margin: 0;
-}
-
-html.image-relief-page .light-controls__region-tools .light-controls__reset[aria-pressed="true"] {
-  background: #ececec;
-  color: #111;
-}
-
-html.image-relief-page .light-controls__hint {
-  margin: 0;
-  color: #8a8a8a;
-  font-size: 11px;
-  line-height: 1.4;
 }
 
 html.image-relief-page .light-controls__formats {
@@ -1287,33 +1275,6 @@ html.image-relief-page .light-controls__toggle input:checked:focus-visible {
 .performance-panel__metrics dd {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-.region-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.tracking-draw-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: none;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.tracking-draw-layer.is-active {
-  display: block;
-}
-
-.tracking-draw-preview {
-  position: absolute;
-  border: 1px solid var(--blue);
-  background: rgba(13, 66, 240, 0.05);
-  pointer-events: none;
 }
 
 .light-controls {
