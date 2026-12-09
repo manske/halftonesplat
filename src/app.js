@@ -19,6 +19,36 @@ const COLORS = {
 const SCREEN_BLUE = COLORS.blue.clone().convertLinearToSRGB();
 
 const IMAGE_SOURCES = {
+  // Local-only: the photo lives in public/images/local/, which is gitignored.
+  // When the file isn't there the preset hides itself and the app falls back
+  // to FALLBACK_IMAGE.
+  portrait: {
+    id: "portrait",
+    label: "Portrait",
+    path: "/images/local/portrait.jpg",
+    optional: true,
+    // Tuned for the face: a steep tone curve and no keep-all leave light skin
+    // as open paper, so the eyes, brows, nose and lips carry the drawing and
+    // the sky drops out.
+    cellSize: 3,
+    depth: 2.1,
+    dotScale: 1,
+    sizeFloor: 0.12,
+    depthScale: 0.85,
+    refineDetail: true,
+    refineLuma: 0.5,
+    refineContrast: 0.08,
+    refineScale: 0.3,
+    skipLuma: 0.725,
+    skipChroma: 0.03,
+    minNeighbors: 1,
+    minInk: 0.03,
+    invert: false,
+    toneGamma: 1.4,
+    stretchTone: true,
+    keepAll: false,
+    softCurve: false,
+  },
   shiba: {
     id: "shiba",
     label: "Cheems",
@@ -64,7 +94,8 @@ const IMAGE_SOURCES = {
   },
 };
 
-const DEFAULT_IMAGE = "flower";
+const DEFAULT_IMAGE = "portrait";
+const FALLBACK_IMAGE = "flower";
 const userSources = new Map();
 const thumbnailUrlCache = new Map();
 const thumbnailPromiseCache = new Map();
@@ -781,6 +812,10 @@ function renderImageLibrary() {
         thumb.classList.remove("is-missing");
       })
       .catch(() => {
+        if (source.optional) {
+          button.remove();
+          return;
+        }
         thumb.classList.add("is-missing");
       });
 
@@ -1854,8 +1889,14 @@ function loadSource(imageId) {
     })
     .catch((error) => {
       if (token !== loadToken) return;
-      console.error(error);
       activeImageId = null;
+      if (source.optional) {
+        delete IMAGE_SOURCES[imageId];
+        renderImageLibrary();
+        loadSource(FALLBACK_IMAGE);
+        return;
+      }
+      console.error(error);
       loadingElement.classList.add("is-error");
       loadingElement.classList.remove("is-hidden");
     });
