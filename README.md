@@ -4,6 +4,8 @@ Turn any image into a field of halftone dots you can orbit, tune and export. Dro
 
 ![A sample image rendered as halftone dots, turning a full circle](docs/rotate.gif)
 
+![A botanical flower illustration rendered as red halftone dots, turning a full circle](docs/rotate-flower.gif)
+
 Built with [Three.js](https://threejs.org/) and plain JavaScript, no framework.
 
 ## Run it
