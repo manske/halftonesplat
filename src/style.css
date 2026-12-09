@@ -710,6 +710,21 @@ html.image-relief-page .light-controls__formats.light-controls__formats--sizes {
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* 2×2 grid: vertical line only between the columns, horizontal line only
+   between the rows (the 4-up row's rules left a stray edge and no row split). */
+html.image-relief-page .light-controls__formats--sizes label:nth-child(even) span {
+  border-right: 0;
+}
+
+html.image-relief-page .light-controls__formats--sizes label:nth-child(-n + 2) span {
+  border-bottom: 0.5px solid #d4d4d4;
+}
+
+/* Export heading inside the actions block, above the size grid. */
+html.image-relief-page .light-controls__actions .light-controls__section--export {
+  margin: 6px 0 8px;
+}
+
 html.image-relief-page .light-controls__formats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
