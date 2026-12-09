@@ -25,11 +25,11 @@ const IMAGE_SOURCES = {
   portrait: {
     id: "portrait",
     label: "Portrait",
-    path: "/images/local/portrait.jpg",
+    path: "/images/local/portrait-cutout.png",
     optional: true,
-    // Tuned for the face. Stretch tone is off: it clips the darkest tones to
-    // full ink, which stacks them on one plane at the front. A gentle curve
-    // and a min-ink cut keep the shading on the skin without a wall of hair.
+    // A cut-out head on a transparent background, tuned for the face. With
+    // no background shadows, Stretch tone only clips the darkest hair (about
+    // 4% of dots to one front plane) and gives the features more contrast.
     cellSize: 3,
     depth: 1.2,
     dotScale: 1,
@@ -45,7 +45,7 @@ const IMAGE_SOURCES = {
     minInk: 0.05,
     invert: false,
     toneGamma: 0.8,
-    stretchTone: false,
+    stretchTone: true,
     keepAll: false,
     softCurve: true,
   },
